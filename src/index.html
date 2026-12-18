@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AsliHeat: check your heater before you plug it in</title>
+<meta name="description" content="Scan the label on a room heater, geyser or immersion rod to see if it is genuine.">
+<meta name="theme-color" content="#E6EDF1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --frost: #E6EDF1;
+  --frost-2: #F4F7F9;
+  --ink: #15242E;
+  --steel: #566874;
+  --plate: #C7D0D6;
+  --coil: #FF5B1A;
+  --coil-hot: #FFB37A;
+  --safe: #15784A;
+  --stop: #B42318;
+  --warn: #9A5B00;
+  --glow: var(--coil);
+  --radius-s: 6px;
+  --radius-l: 18px;
+  --step--1: .875rem;
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-2: 1.6rem;
+  --step-3: clamp(2.1rem, 6.5vw, 3.6rem);
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: Archivo, system-ui, sans-serif;
+  font-size: var(--step-0);
+  line-height: 1.5;
+  color: var(--ink);
+  background:
+    radial-gradient(120% 60% at 50% -10%, #fff 0%, transparent 60%),
+    var(--frost);
+  min-height: 100vh;
+}
+a { color: inherit; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+[hidden] { display: none !important; }
+
+/* top bar */
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; }
+.mark { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 800; font-stretch: 112%; font-size: 1.15rem; letter-spacing: -.01em; }
+.mark svg { width: 26px; height: 26px; }
+nav { display: flex; gap: 4px; background: var(--frost-2); padding: 4px; border-radius: 999px; box-shadow: inset 0 0 0 1px #d5dde2; }
+nav a { text-decoration: none; padding: 7px 14px; border-radius: 999px; font-size: var(--step--1); font-weight: 600; color: var(--steel); white-space: nowrap; }
+nav a[aria-current="page"] { background: var(--ink); color: var(--frost-2); }
+@media (max-width: 560px) { .mark span { display: none; } nav a { padding: 7px 11px; } }
+
+/* hero coil: the one bold thing */
+.coil { width: 100%; max-width: 520px; height: auto; display: block; overflow: visible; }
+.coil .wire { fill: none; stroke: var(--glow); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; transition: stroke .8s ease; }
+.coil .core { fill: none; stroke: #fff; stroke-opacity: .55; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.coil .halo { fill: none; stroke: var(--glow); stroke-width: 26; stroke-linecap: round; stroke-linejoin: round; opacity: .28; filter: blur(10px); transition: stroke .8s ease; }
+.coil .rod { stroke: #8D9AA3; stroke-width: 5; stroke-linecap: round; }
+body[data-state="checking"] .coil .halo { animation: breathe 1.4s ease-in-out infinite; }
+body[data-state="bad"] .coil .halo, body[data-state="bad"] .coil .wire { animation: flicker 2.2s steps(1) infinite; }
+@keyframes breathe { 50% { opacity: .08; } }
+@keyframes flicker { 0%, 100% { opacity: 1; } 8% { opacity: .25; } 11% { opacity: 1; } 47% { opacity: .4; } 49% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+body[data-state="good"] { --glow: var(--safe); }
+body[data-state="bad"] { --glow: var(--stop); }
+body[data-state="warn"] { --glow: #D98A00; }
+body[data-state="checking"] { --glow: #8FA3AF; }
+
+.hero { display: grid; grid-template-columns: 1.1fr .9fr; align-items: center; gap: 28px; padding: 24px 0 40px; }
+@media (max-width: 760px) { .hero { grid-template-columns: 1fr; padding-top: 4px; } .hero .coil { max-width: 360px; order: -1; margin: 0 auto; } }
+h1 { font-size: var(--step-3); line-height: 1.02; font-weight: 850; font-stretch: 118%; letter-spacing: -.025em; margin: 0 0 18px; text-wrap: balance; }
+.lede { font-size: var(--step-1); color: var(--steel); max-width: 34ch; margin: 0 0 28px; line-height: 1.45; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 24px; border: 0; border-radius: 999px; background: var(--ink); color: var(--frost-2); font-weight: 700; font-stretch: 105%; cursor: pointer; text-decoration: none; }
+.btn:hover { background: #24394a; }
+.btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+.btn.ghost:hover { background: #fff8; }
+.btn.danger { background: var(--stop); }
+.btn.small { min-height: 40px; padding: 0 16px; font-size: var(--step--1); }
+.btn[disabled] { opacity: .5; cursor: progress; }
+.btn svg { width: 20px; height: 20px; }
+
+.how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; padding: 28px 0 64px; border-top: 1px solid #cdd6dc; }
+.how h2 { font-size: var(--step-0); font-weight: 750; margin: 0 0 4px; font-stretch: 105%; }
+.how p { margin: 0; color: var(--steel); font-size: var(--step--1); max-width: 32ch; }
+.how b { display: block; font-size: 1.8rem; font-weight: 300; font-stretch: 62%; color: var(--steel); line-height: 1; margin-bottom: 8px; }
+@media (max-width: 760px) { .how { grid-template-columns: 1fr; gap: 20px; } }
+
+/* verdict */
+.verdict { display: grid; grid-template-columns: 300px 1fr; gap: 36px; padding: 8px 0 64px; align-items: start; }
+.verdict .coil { max-width: 300px; position: sticky; top: 20px; }
+@media (max-width: 760px) { .verdict { grid-template-columns: 1fr; gap: 8px; } .verdict .coil { max-width: 200px; position: static; } }
+.verdict h1 { font-size: clamp(1.9rem, 5.4vw, 3rem); margin-bottom: 12px; }
+.verdict .lede { max-width: 46ch; font-size: var(--step-0); margin-bottom: 24px; }
+.status-line { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: var(--step--1); color: var(--glow); margin-bottom: 14px; }
+.status-line::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 20%, transparent); }
+
+/* the rating plate */
+.plate {
+  position: relative; margin: 8px 0 28px; padding: 22px 26px 20px; border-radius: var(--radius-s);
+  background: linear-gradient(160deg, #e9eef1 0%, #c9d2d8 45%, #dfe5e9 60%, #bfc9cf 100%);
+  box-shadow: inset 0 1px 0 #fff, inset 0 -1px 0 #9aa7af, 0 1px 2px #15242e33;
+  max-width: 520px;
+}
+.plate::before, .plate::after, .plate .r1, .plate .r2 { content: ""; position: absolute; width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, #8a979f 70%); box-shadow: 0 1px 0 #fff8; }
+.plate::before { top: 9px; left: 9px; } .plate::after { top: 9px; right: 9px; }
+.plate .r1 { bottom: 9px; left: 9px; } .plate .r2 { bottom: 9px; right: 9px; }
+.plate h3 { margin: 0 0 14px; font-size: var(--step-1); font-weight: 800; font-stretch: 75%; letter-spacing: .01em; text-shadow: 0 1px 0 #fff9; }
+.plate dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px 20px; }
+.plate dt { font-size: .78rem; color: #4a5a64; }
+.plate dd { margin: 0; font-weight: 750; font-stretch: 80%; font-size: 1.05rem; text-shadow: 0 1px 0 #fff9; word-break: break-word; }
+
+.panel { background: var(--frost-2); border-radius: var(--radius-l); padding: 22px 24px; box-shadow: inset 0 0 0 1px #d5dde2; max-width: 520px; margin-bottom: 28px; }
+.panel h2 { margin: 0 0 6px; font-size: var(--step-1); font-weight: 750; font-stretch: 105%; }
+.panel p { margin: 0 0 16px; color: var(--steel); }
+.pin-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.pin { flex: 1 1 160px; min-width: 0; width: 160px; min-height: 52px; padding: 0 16px; font-size: 1.4rem; font-weight: 750; font-stretch: 90%; letter-spacing: .28em; text-transform: uppercase; border: 2px solid #b9c5cc; border-radius: 12px; background: #fff; }
+.pin:focus { border-color: var(--ink); outline: none; }
+.msg { min-height: 1.5em; margin: 10px 0 0; font-size: var(--step--1); font-weight: 600; }
+.msg.err { color: var(--stop); } .msg.ok { color: var(--safe); }
+
+.tips { max-width: 560px; }
+.tips h2 { font-size: var(--step-1); font-weight: 750; font-stretch: 105%; margin: 0 0 12px; }
+.tips ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.tips li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; color: var(--steel); }
+.tips li svg { width: 22px; height: 22px; color: var(--coil); margin-top: 1px; }
+.tips strong { color: var(--ink); font-weight: 700; }
+
+/* scanner */
+dialog { border: 0; padding: 0; border-radius: var(--radius-l); width: min(92vw, 460px); background: var(--ink); color: var(--frost-2); }
+dialog::backdrop { background: #15242ecc; backdrop-filter: blur(4px); }
+.cam { position: relative; aspect-ratio: 3/4; background: #000; border-radius: var(--radius-l) var(--radius-l) 0 0; overflow: hidden; }
+.cam video { width: 100%; height: 100%; object-fit: cover; }
+.cam .frame { position: absolute; inset: 18%; border: 3px solid var(--coil-hot); border-radius: 18px; box-shadow: 0 0 0 999px #0007; }
+.dlg-foot { padding: 16px 20px 20px; display: grid; gap: 12px; }
+.dlg-foot p { margin: 0; font-size: var(--step--1); color: #b8c6ce; }
+.dlg-foot input { width: 100%; min-height: 46px; border-radius: 10px; border: 1px solid #3a5060; background: #1d3140; padding: 0 12px; color: var(--frost-2); }
+.dlg-foot .row { display: flex; gap: 10px; justify-content: flex-end; }
+dialog .btn { background: var(--frost-2); color: var(--ink); }
+dialog .btn.ghost { background: transparent; color: var(--frost-2); box-shadow: inset 0 0 0 2px #5f7686; }
+
+/* make */
+.page-head { padding: 12px 0 24px; max-width: 640px; }
+.page-head h1 { font-size: clamp(1.9rem, 5vw, 2.8rem); margin-bottom: 8px; }
+.page-head p { color: var(--steel); margin: 0; }
+form.issue { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px 16px; background: var(--frost-2); padding: 22px; border-radius: var(--radius-l); box-shadow: inset 0 0 0 1px #d5dde2; margin-bottom: 32px; }
+form.issue label { display: grid; gap: 5px; font-size: var(--step--1); font-weight: 600; grid-column: span 2; }
+form.issue label.wide { grid-column: span 3; }
+form.issue label.kw { grid-column: span 4; }
+form.issue input { min-height: 46px; padding: 0 12px; border: 1.5px solid #b9c5cc; border-radius: 10px; background: #fff; font-weight: 500; }
+form.issue input:focus { border-color: var(--ink); outline: none; }
+form.issue .foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+@media (max-width: 680px) { form.issue { grid-template-columns: 1fr 1fr; } form.issue label, form.issue label.wide, form.issue label.kw { grid-column: span 2; } form.issue label.half { grid-column: span 1; } }
+.labels-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.labels-head h2 { margin: 0; font-size: var(--step-1); font-weight: 750; }
+.labels { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; padding-bottom: 64px; }
+.label { background: #fff; border-radius: 10px; padding: 14px; box-shadow: 0 0 0 1px #d5dde2; display: grid; gap: 10px; break-inside: avoid; }
+.label .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.label .top strong { font-stretch: 85%; font-weight: 800; }
+.label .top span { font-size: .78rem; color: var(--steel); white-space: nowrap; }
+.label a.qr { display: block; padding: 6px; border-radius: 6px; }
+.label a.qr:hover { box-shadow: inset 0 0 0 2px var(--coil); }
+.label svg { width: 100%; height: auto; display: block; }
+.label .meta { font-size: .78rem; color: var(--steel); display: flex; justify-content: space-between; }
+.scratch { position: relative; border-radius: 6px; padding: 8px 10px; background: #f1f4f6; font-size: .78rem; color: var(--steel); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.scratch button { border: 0; padding: 6px 10px; border-radius: 5px; cursor: pointer; font-weight: 800; letter-spacing: .2em; font-stretch: 90%; font-size: .95rem; color: transparent; background: repeating-linear-gradient(135deg, #a9b4bb 0 3px, #cdd5da 3px 6px); }
+.scratch button[aria-pressed="true"] { color: var(--ink); background: #fff; box-shadow: inset 0 0 0 1px #cdd5da; }
+
+/* watch */
+.figures { display: flex; flex-wrap: wrap; gap: 8px 40px; padding: 4px 0 24px; }
+.figures div { display: grid; }
+.figures b { font-size: 2.3rem; font-weight: 300; font-stretch: 70%; line-height: 1.05; }
+.figures span { font-size: var(--step--1); color: var(--steel); }
+.figures .hot b { color: var(--stop); font-weight: 600; }
+.watch-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; padding-bottom: 64px; }
+@media (max-width: 820px) { .watch-grid { grid-template-columns: 1fr; } }
+.leaflet-tile-pane { filter: grayscale(1) brightness(1.04) contrast(.92); }
+#map { height: 440px; border-radius: var(--radius-l); box-shadow: inset 0 0 0 1px #d5dde2; background: var(--frost-2); z-index: 0; }
+.feed { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: 440px; overflow: auto; }
+.feed li { display: grid; grid-template-columns: 12px 1fr auto; gap: 12px; padding: 12px 14px; background: var(--frost-2); border-radius: 10px; align-items: start; }
+.feed li::before { content: ""; width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: var(--c, var(--steel)); }
+.feed .k { font-weight: 700; font-size: var(--step--1); }
+.feed .d { color: var(--steel); font-size: .8rem; }
+.feed time { color: var(--steel); font-size: .78rem; white-space: nowrap; }
+.empty { color: var(--steel); padding: 24px; background: var(--frost-2); border-radius: var(--radius-l); }
+
+footer { color: var(--steel); font-size: .8rem; padding: 24px 0 40px; border-top: 1px solid #cdd6dc; }
+
+@media print {
+  body { background: #fff; }
+  .bar, form.issue, .labels-head, footer, .page-head { display: none !important; }
+  .labels { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .label { box-shadow: 0 0 0 1px #999; }
+  .scratch button { color: var(--ink); background: #fff; }
+}
+</style>
+</head>
+<body data-state="idle">
+<div class="wrap">
+  <header class="bar">
+    <a class="mark" href="#" aria-label="AsliHeat home">
+      <svg viewBox="0 0 26 26" aria-hidden="true"><path d="M3 18 L7 8 L11 18 L15 8 L19 18 L23 8" fill="none" stroke="#FF5B1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>AsliHeat</span>
+    </a>
+    <nav aria-label="Main">
+      <a href="#" data-nav="home">Check a heater</a>
+      <a href="#make" data-nav="make">Print labels</a>
+      <a href="#watch" data-nav="watch">Fraud map</a>
+    </nav>
+  </header>
+
+  <main id="view"></main>
+
+  <footer>Labels are signed with Ed25519 and checked on AWS Lambda and DynamoDB. Genuine labels can be verified offline. Your location is rounded to about 1 km and only used to spot copied labels.</footer>
+</div>
+
+<dialog id="scanner" aria-label="Scan a label">
+  <div class="cam"><video id="video" playsinline muted></video><div class="frame" aria-hidden="true"></div></div>
+  <div class="dlg-foot">
+    <p id="scan-hint">Point the camera at the QR code on the heater box.</p>
+    <input id="paste" placeholder="Or paste the label link here" aria-label="Label link">
+    <div class="row"><button class="btn ghost small" data-close>Cancel</button><button class="btn small" id="paste-go">Check link</button></div>
+  </div>
+</dialog>
+
+<template id="coil-svg">
+  <svg class="coil" viewBox="0 0 420 300" aria-hidden="true">
+    <line class="rod" x1="20" y1="150" x2="400" y2="150"/>
+    <path class="halo" d="M40 150 C 40 60, 90 60, 90 150 S 140 240, 140 150 S 190 60, 190 150 S 240 240, 240 150 S 290 60, 290 150 S 340 240, 340 150 S 380 80, 380 150"/>
+    <path class="wire" d="M40 150 C 40 60, 90 60, 90 150 S 140 240, 140 150 S 190 60, 190 150 S 240 240, 240 150 S 290 60, 290 150 S 340 240, 340 150 S 380 80, 380 150"/>
+    <path class="core" d="M40 150 C 40 60, 90 60, 90 150 S 140 240, 140 150 S 190 60, 190 150 S 240 240, 240 150 S 290 60, 290 150 S 340 240, 340 150 S 380 80, 380 150"/>
+  </svg>
+</template>
+
+<script>
+const PUB = '__PUBKEY__';
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const view = $('#view');
+const coil = () => $('#coil-svg').innerHTML;
+const device = localStorage.asliDevice || (localStorage.asliDevice = crypto.randomUUID());
+const setState = (s) => { document.body.dataset.state = s; };
+const icon = {
+  scan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>',
+  tip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+};
+
+function b64u(s) {
+  s = s.replace(/-/g, '+').replace(/_/g, '/');
+  return Uint8Array.from(atob(s + '==='.slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+}
+function decode(token) {
+  try { return JSON.parse(new TextDecoder().decode(b64u(token.split('.')[0]))); } catch { return null; }
+}
+// Offline check: true / false, or null when the browser can't do Ed25519.
+async function signatureOk(token) {
+  const [body, sig] = token.split('.');
+  if (!body || !sig) return false;
+  try {
+    const k = await crypto.subtle.importKey('raw', b64u(PUB), { name: 'Ed25519' }, false, ['verify']);
+    return await crypto.subtle.verify({ name: 'Ed25519' }, k, b64u(sig), new TextEncoder().encode(body));
+  } catch (e) { return e.name === 'NotSupportedError' ? null : false; }
+}
+function where() {
+  return new Promise((res) => {
+    if (!navigator.geolocation) return res({});
+    navigator.geolocation.getCurrentPosition((p) => res({ lat: p.coords.latitude, lng: p.coords.longitude }), () => res({}), { timeout: 4000, maximumAge: 600000 });
+  });
+}
+async function api(path, body, headers = {}) {
+  const r = await fetch(path, body ? { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) } : {});
+  const data = await r.json().catch(() => ({}));
+  return { ok: r.ok, code: r.status, ...data };
+}
+const ago = (iso) => {
+  const s = (Date.now() - new Date(iso)) / 1000;
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+};
+
+/* ---------- home ---------- */
+function home() {
+  setState('idle');
+  view.innerHTML = `
+    <section class="hero">
+      <div>
+        <h1>Check the heater before you plug it in.</h1>
+        <p class="lede">Fake heaters with copied ISI marks overheat and catch fire every winter. Scan the label on the box to see if yours is genuine.</p>
+        <div class="actions">
+          <button class="btn" data-scan>${icon.scan} Scan the label</button>
+        </div>
+      </div>
+      ${coil()}
+    </section>
+    <section class="how" aria-label="How it works">
+      <div><b>1</b><h2>Scan the QR on the box</h2><p>Every genuine heater gets its own label, signed by the manufacturer. Copies can't fake the signature.</p></div>
+      <div><b>2</b><h2>Scratch and register</h2><p>Under the silver panel is a code only the buyer sees. Enter it and the heater is registered to your phone.</p></div>
+      <div><b>3</b><h2>Copies get caught</h2><p>If a registered label turns up on another heater, the scan shows a warning and the manufacturer sees it on the fraud map.</p></div>
+    </section>`;
+}
+
+/* ---------- verdict ---------- */
+const COPY = {
+  checking: { state: 'checking', line: 'Checking the label', h: 'Checking the label…', p: 'Verifying the manufacturer\u2019s signature and looking up this heater.' },
+  unclaimed: { state: 'good', line: 'Genuine label', h: 'Genuine heater, not registered yet.', p: 'This label was issued by the manufacturer and nobody has registered it. If you bought it, scratch the silver panel and register it to your phone.' },
+  yours: { state: 'good', line: 'Genuine and registered to you', h: 'Genuine, and registered to you.', p: 'This heater is registered to this phone. If anyone else scans a copy of this label, they\u2019ll get a warning.' },
+  taken: { state: 'bad', line: 'Label already registered', h: 'Someone else already registered this label.', p: 'If you just bought this heater sealed, the label was probably copied from a genuine one. Don\u2019t plug it in. Return it to the shop and report it.' },
+  forged: { state: 'bad', line: 'Not a genuine label', h: 'This label wasn\u2019t issued by any manufacturer.', p: 'The signature on this label doesn\u2019t match. The heater is likely fake and may not have real safety cut-offs. Don\u2019t use it.' },
+  unknown: { state: 'warn', line: 'Label not in the registry', h: 'We can\u2019t find this heater in the registry.', p: 'The label looks signed, but the manufacturer has no record of it. Don\u2019t use the heater until the manufacturer confirms it.' },
+  offline: { state: 'warn', line: 'Signature checked offline', h: 'The signature is genuine. Go online to finish the check.', p: 'This label was signed by the manufacturer. Without internet we can\u2019t check whether it was copied onto another heater. Connect and scan again before you plug it in.' },
+};
+const TIPS = `
+  <section class="tips">
+    <h2>Before you switch it on</h2>
+    <ul>
+      <li>${icon.tip}<span><strong>Plug straight into the wall.</strong> A 2000 W heater draws about 9 A. Most extension boards and multi-plugs aren\u2019t rated for that.</span></li>
+      <li>${icon.tip}<span><strong>Keep a metre clear.</strong> Curtains, blankets and clothes drying nearby are how most heater fires start.</span></li>
+      <li>${icon.tip}<span><strong>Switch it off before you sleep.</strong> Rod and coil heaters also burn oxygen in a closed room.</span></li>
+      <li>${icon.tip}<span><strong>Check for a tip-over cut-off.</strong> Push the heater gently over. A genuine one switches itself off.</span></li>
+    </ul>
+  </section>`;
+
+function plate(p, extra = {}) {
+  if (!p) return '';
+  const row = (k, v) => (v ? `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>` : '');
+  return `<div class="plate"><i class="r1"></i><i class="r2"></i>
+    <h3>${esc(p.b)} ${esc(p.m)}</h3>
+    <dl>${row('Rated power', p.w && `${p.w} W`)}${row('ISI licence', p.l)}${row('Batch', p.n)}${row('Made', p.d)}${row('Unit ID', p.i)}${row('Times scanned', extra.scans)}${row('Registered', extra.claimedAt && new Date(extra.claimedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }))}</dl>
+  </div>`;
+}
+
+function renderVerdict(kind, token, p, extra = {}) {
+  const c = COPY[kind];
+  setState(c.state);
+  view.innerHTML = `
+    <section class="verdict">
+      ${coil()}
+      <div>
+        <div class="status-line" role="status">${c.line}</div>
+        <h1>${c.h}</h1>
+        <p class="lede">${c.p}</p>
+        ${kind === 'forged' ? '' : plate(p, extra)}
+        ${kind === 'unclaimed' ? `
+          <form class="panel" id="claim">
+            <h2>Register this heater</h2>
+            <p>Scratch the silver panel on the label and type the 6-character code.</p>
+            <div class="pin-row">
+              <input class="pin" id="pin" maxlength="6" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" aria-label="Code from the scratch panel" required>
+              <button class="btn">Register heater</button>
+            </div>
+            <p class="msg" id="claim-msg" aria-live="polite"></p>
+          </form>` : ''}
+        ${['taken', 'forged', 'unknown'].includes(kind) ? `
+          <div class="actions" style="margin-bottom:32px">
+            <button class="btn danger" id="report">Report this heater</button>
+            <button class="btn ghost" data-scan>Scan another</button>
+          </div>
+          <p class="msg" id="report-msg" aria-live="polite"></p>` : ''}
+        ${kind === 'checking' ? '' : TIPS}
+      </div>
+    </section>`;
+  $('#claim')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.submitter, msg = $('#claim-msg');
+    btn.disabled = true; msg.className = 'msg'; msg.textContent = 'Registering…';
+    const r = await api('/api/claim', { t: token, pin: $('#pin').value, device, ...(await where()) }).catch(() => ({ error: 'You\u2019re offline. Connect to the internet to register.' }));
+    btn.disabled = false;
+    if (r.status === 'yours') return renderVerdict('yours', token, p, { ...extra, claimedAt: r.claimedAt });
+    if (r.status === 'taken') return renderVerdict('taken', token, p, extra);
+    msg.className = 'msg err'; msg.textContent = r.error;
+  });
+  $('#report')?.addEventListener('click', async (e) => {
+    e.target.disabled = true;
+    const r = await api('/api/report', { t: token, ...(await where()) }).catch(() => ({}));
+    $('#report-msg').className = r.ok ? 'msg ok' : 'msg err';
+    $('#report-msg').textContent = r.ok ? 'Reported. The manufacturer can now see where this heater was found.' : 'Couldn\u2019t send the report. Check your connection and try again.';
+  });
+}
+
+async function verdict(token) {
+  const p = decode(token);
+  renderVerdict('checking', token, p);
+  const sig = await signatureOk(token);
+  if (sig === false) {
+    renderVerdict('forged', token, null);
+    api('/api/verify', { t: token, device, ...(await where()) }).catch(() => {});
+    return;
+  }
+  try {
+    const r = await api('/api/verify', { t: token, device, ...(await where()) });
+    if (!r.ok || !COPY[r.status]) throw new Error();
+    renderVerdict(r.status, token, r.product || p, r);
+  } catch {
+    renderVerdict(sig ? 'offline' : 'unknown', token, p);
+  }
+}
+
+/* ---------- scanner ---------- */
+const dlg = $('#scanner'), video = $('#video');
+let stream, scanning = false;
+function tokenFrom(text) {
+  const m = String(text).match(/[#&]t=([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)/);
+  return m ? m[1] : /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(text.trim()) ? text.trim() : null;
+}
+function go(token) { closeScanner(); location.hash = `t=${token}`; }
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.append(s); }); }
+async function openScanner() {
+  dlg.showModal();
+  $('#scan-hint').textContent = 'Point the camera at the QR code on the heater box.';
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    video.srcObject = stream; await video.play();
+  } catch {
+    $('#scan-hint').textContent = 'Camera unavailable. Paste the label link below, or open your phone camera and scan the QR directly.';
+    return;
+  }
+  scanning = true;
+  let detect;
+  if ('BarcodeDetector' in window) {
+    const bd = new BarcodeDetector({ formats: ['qr_code'] });
+    detect = async () => (await bd.detect(video))[0]?.rawValue;
+  } else {
+    await loadScript('https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js');
+    const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+    detect = async () => {
+      cv.width = video.videoWidth; cv.height = video.videoHeight;
+      if (!cv.width) return null;
+      cx.drawImage(video, 0, 0);
+      return jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height)?.data;
+    };
+  }
+  const tick = async () => {
+    if (!scanning) return;
+    const text = await detect().catch(() => null);
+    const t = text && tokenFrom(text);
+    if (t) return go(t);
+    if (text) $('#scan-hint').textContent = 'That QR isn\u2019t an AsliHeat label. Look for the label on the side of the box.';
+    setTimeout(tick, 180);
+  };
+  tick();
+}
+function closeScanner() {
+  scanning = false;
+  stream?.getTracks().forEach((t) => t.stop());
+  if (dlg.open) dlg.close();
+}
+dlg.addEventListener('close', closeScanner);
+$('[data-close]', dlg).addEventListener('click', closeScanner);
+$('#paste-go').addEventListener('click', () => {
+  const t = tokenFrom($('#paste').value);
+  if (t) go(t); else $('#scan-hint').textContent = 'That link doesn\u2019t contain a label. Copy the whole link from the QR.';
+});
+document.addEventListener('click', (e) => { if (e.target.closest('[data-scan]')) openScanner(); });
+
+/* ---------- make (manufacturer) ---------- */
+function make() {
+  setState('idle');
+  const last = JSON.parse(sessionStorage.asliLast || '{}');
+  view.innerHTML = `
+    <div class="page-head">
+      <h1>Print labels for a batch</h1>
+      <p>Each heater gets its own signed QR and a hidden registration code. Print them on scratch-off label stock and stick one on every box.</p>
+    </div>
+    <form class="issue" id="issue">
+      <label>Brand<input name="brand" required maxlength="24" value="${esc(last.brand || 'Garmaa')}"></label>
+      <label>Model<input name="model" required maxlength="24" value="${esc(last.model || 'Fan Heater FH-20')}"></label>
+      <label class="half">Rated power (W)<input name="watts" required inputmode="numeric" pattern="[0-9]{2,5}" maxlength="5" value="${esc(last.watts || '2000')}"></label>
+      <label class="wide">ISI licence number<input name="bis" required maxlength="24" value="${esc(last.bis || 'CM/L-7600012345')}"></label>
+      <label class="wide">Batch<input name="batch" maxlength="16" value="${esc(last.batch || 'DEC26-A')}"></label>
+      <label class="half">How many labels<input name="count" type="number" min="1" max="48" value="${esc(last.count || 6)}"></label>
+      <label class="kw">Manufacturer key<input name="key" type="password" required autocomplete="off" value="${esc(sessionStorage.asliKey || '')}"></label>
+      <div class="foot">
+        <p class="msg" id="issue-msg" aria-live="polite"></p>
+        <button class="btn">Create labels</button>
+      </div>
+    </form>
+    <div id="out"></div>`;
+  if (sessionStorage.asliLabels) showLabels(JSON.parse(sessionStorage.asliLabels));
+  $('#issue').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    const btn = e.submitter, msg = $('#issue-msg');
+    btn.disabled = true; msg.className = 'msg'; msg.textContent = 'Signing labels…';
+    const r = await api('/api/issue', f, { 'x-admin-key': f.key }).catch(() => ({ error: 'You\u2019re offline. Connect to create labels.' }));
+    btn.disabled = false;
+    if (!r.labels) { msg.className = 'msg err'; msg.textContent = r.error; return; }
+    sessionStorage.asliKey = f.key;
+    const { key, ...rest } = f; sessionStorage.asliLast = JSON.stringify(rest);
+    sessionStorage.asliLabels = JSON.stringify(r.labels);
+    msg.className = 'msg ok'; msg.textContent = `Created ${r.labels.length} labels.`;
+    showLabels(r.labels);
+  });
+}
+async function showLabels(labels) {
+  if (!window.qrcode) await loadScript('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js');
+  const origin = location.origin + location.pathname;
+  $('#out').innerHTML = `
+    <div class="labels-head"><h2>${labels.length} labels</h2><button class="btn ghost small" onclick="print()">Print labels</button></div>
+    <div class="labels">${labels.map((l) => {
+      const p = decode(l.token), url = `${origin}#t=${l.token}`;
+      const q = qrcode(0, 'M'); q.addData(url); q.make();
+      return `<article class="label">
+        <div class="top"><strong>${esc(p.b)} ${esc(p.m)}</strong><span>${esc(p.w)} W</span></div>
+        <a class="qr" href="${esc(url)}" target="_blank" rel="noopener" aria-label="Open this label as a customer would">${q.createSvgTag({ cellSize: 3, margin: 0, scalable: true })}</a>
+        <div class="meta"><span>Unit ${esc(l.id)}</span><span>${esc(p.l)}</span></div>
+        <div class="scratch"><span>Scratch to register</span><button type="button" aria-pressed="false" aria-label="Reveal registration code">${esc(l.pin)}</button></div>
+      </article>`;
+    }).join('')}</div>`;
+  $('#out').addEventListener('click', (e) => {
+    const b = e.target.closest('.scratch button');
+    if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
+  });
+}
+
+/* ---------- watch (fraud map) ---------- */
+const KIND = {
+  forged: ['Forged label scanned', 'var(--stop)'],
+  clone_far: ['Copied label, 100+ km from the owner', 'var(--stop)'],
+  clone: ['Registered label scanned on another phone', 'var(--stop)'],
+  report: ['Customer reported a fake', 'var(--stop)'],
+  unknown: ['Signed label missing from the registry', '#D98A00'],
+  spread: ['Unregistered label scanned on 5+ phones', '#D98A00'],
+  locked: ['Label locked after wrong codes', '#D98A00'],
+  claim: ['Heater registered by its buyer', 'var(--safe)'],
+};
+let map, layer, timer;
+async function watch() {
+  setState('idle');
+  view.innerHTML = `
+    <div class="page-head">
+      <h1>Where fakes are turning up</h1>
+      <p>Every forged, copied or reported label, plotted where it was scanned. Updates every 10 seconds.</p>
+    </div>
+    <div class="figures" id="figs"></div>
+    <div class="watch-grid">
+      <div id="map" role="img" aria-label="Map of flagged scans"></div>
+      <div><ul class="feed" id="feed"></ul></div>
+    </div>`;
+  if (!window.L) {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'; document.head.append(css);
+    await loadScript('https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js').catch(() => {});
+  }
+  if (window.L) {
+    map = L.map('map', { scrollWheelZoom: false }).setView([22.5, 79], 4);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap contributors', maxZoom: 18 }).addTo(map);
+    layer = L.layerGroup().addTo(map);
+  }
+  refresh();
+  timer = setInterval(refresh, 10000);
+}
+async function refresh() {
+  if (!$('#figs')) return clearInterval(timer);
+  const s = await api('/api/stats').catch(() => null);
+  if (!s?.ok) { $('#figs').innerHTML = '<p class="msg err">Couldn\u2019t load the latest numbers. Retrying in 10 seconds.</p>'; return; }
+  const fig = (n, label, hot) => `<div class="${hot ? 'hot' : ''}"><b>${n.toLocaleString('en-IN')}</b><span>${label}</span></div>`;
+  $('#figs').innerHTML = fig(s.issued, 'labels issued') + fig(s.claimed, 'heaters registered') + fig(s.scans, 'scans') + fig(s.alerts.length, 'alerts', s.alerts.length > 0);
+  const feed = s.recent.filter((e) => KIND[e.kind]);
+  $('#feed').innerHTML = feed.length ? feed.map((e) => `
+    <li style="--c:${KIND[e.kind][1]}">
+      <div><div class="k">${KIND[e.kind][0]}</div><div class="d">${esc(e.model || 'Unknown product')}${e.batch ? `, batch ${esc(e.batch)}` : ''}${e.loc ? '' : ', no location'}</div></div>
+      <time datetime="${esc(e.at)}">${ago(e.at)}</time>
+    </li>`).join('') : '<li class="empty" style="display:block">No scans yet. Create labels on the Print labels page and scan one with your phone.</li>';
+  if (layer) {
+    layer.clearLayers();
+    s.alerts.filter((e) => e.loc).forEach((e) => {
+      L.circleMarker([e.loc.lat, e.loc.lng], { radius: 9, color: '#fff', weight: 2, fillColor: KIND[e.kind]?.[1].includes('stop') ? '#B42318' : '#D98A00', fillOpacity: .9 })
+        .bindPopup(`<strong>${esc(KIND[e.kind]?.[0])}</strong><br>${esc(e.model || '')}<br>${ago(e.at)}`).addTo(layer);
+    });
+  }
+}
+
+/* ---------- router ---------- */
+function route() {
+  closeScanner();
+  clearInterval(timer);
+  const h = location.hash.slice(1);
+  const page = h.startsWith('t=') ? 'verdict' : h === 'make' ? 'make' : h === 'watch' ? 'watch' : 'home';
+  const active = page === 'verdict' ? 'home' : page;
+  document.querySelectorAll('[data-nav]').forEach((a) => (a.dataset.nav === active ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+  window.scrollTo(0, 0);
+  if (page === 'verdict') verdict(h.slice(2));
+  else if (page === 'make') make();
+  else if (page === 'watch') watch();
+  else home();
+}
+addEventListener('hashchange', route);
+route();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+</script>
+</body>
+</html>

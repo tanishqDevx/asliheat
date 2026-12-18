@@ -1,0 +1,45 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: AsliHeat - scan a heater label before you plug it in
+
+Parameters:
+  SigningKey:
+    Type: String
+    NoEcho: true
+    Description: Ed25519 private key (PKCS8 DER, base64). From .env after `npm run keys`.
+  AdminKey:
+    Type: String
+    NoEcho: true
+    Description: Manufacturer key for issuing labels.
+
+Resources:
+  Units:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: pk, AttributeType: S }]
+      KeySchema: [{ AttributeName: pk, KeyType: HASH }]
+
+  App:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: app.handler
+      Runtime: nodejs22.x
+      Architectures: [arm64]
+      MemorySize: 512
+      Timeout: 15
+      Environment:
+        Variables:
+          TABLE: !Ref Units
+          SIGNING_KEY: !Ref SigningKey
+          ADMIN_KEY: !Ref AdminKey
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref Units }
+      Events:
+        Root: { Type: HttpApi, Properties: { Path: /, Method: ANY } }
+        Any: { Type: HttpApi, Properties: { Path: /{proxy+}, Method: ANY } }
+
+Outputs:
+  Url:
+    Value: !Sub https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/
