@@ -2,6 +2,8 @@
 
 Every winter, fake room heaters, geysers and immersion rods with copied ISI marks show up in markets across India. They usually lack thermal and tip-over cut-offs, and they start house fires. A buyer has no way to tell a fake from a real one at the shop.
 
+**Live:** https://1i46pm2r3h.execute-api.ap-south-1.amazonaws.com/ (AWS Lambda + API Gateway + DynamoDB, ap-south-1)
+
 AsliHeat gives every genuine heater its own **cryptographically signed QR label** with a **hidden scratch-off code**. Anyone can scan the label to check it. Only the person who opens the box can register it. A copied label exposes itself on the next scan.
 
 ## How it works

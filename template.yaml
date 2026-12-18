@@ -38,7 +38,7 @@ Resources:
         - DynamoDBCrudPolicy: { TableName: !Ref Units }
       Events:
         Root: { Type: HttpApi, Properties: { Path: /, Method: ANY } }
-        Any: { Type: HttpApi, Properties: { Path: /{proxy+}, Method: ANY } }
+        Any: { Type: HttpApi, Properties: { Path: '/{proxy+}', Method: ANY } }
 
 Outputs:
   Url:
