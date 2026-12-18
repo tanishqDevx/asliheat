@@ -344,6 +344,7 @@ function plate(p, extra = {}) {
 function renderVerdict(kind, token, p, extra = {}) {
   const c = COPY[kind];
   setState(c.state);
+  if (kind !== 'checking') window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   view.innerHTML = `
     <section class="verdict">
       ${coil()}
